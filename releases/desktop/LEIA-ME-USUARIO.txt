@@ -1,0 +1,15 @@
+AIO SCADA Desktop - release 1.0.0
+
+Conteudo desta pasta:
+- win-unpacked: versao pronta para executar sem instalacao
+- instalador recomendado em releases/desktop/AIO-SCADA-Desktop-Setup-1.0.0.exe
+
+Uso recomendado:
+1. Para instalar com atalho e desinstalador, execute o instalador NSIS.
+2. Para rodar sem instalar, abra win-unpacked\AIO SCADA Desktop.exe.
+3. Em USB ou Bluetooth SPP no Windows, o app tenta sugerir automaticamente a melhor porta COM.
+
+Dicas:
+- Grave o firmware correto antes do teste.
+- Feche o Monitor Serial do Arduino IDE antes de conectar pelo app.
+- Aguarde 2 a 3 segundos apos conectar a placa no PC antes de clicar em Conectar.

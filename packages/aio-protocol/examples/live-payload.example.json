@@ -1,0 +1,15 @@
+{
+  "device_id": "ESP32_01",
+  "hardware": "ESP32",
+  "pin": "GPIO34",
+  "adc": 2580,
+  "adc_max": 4095,
+  "vref": 3.3,
+  "voltage": 2.079,
+  "percent": 63.0,
+  "current_ma": 14.08,
+  "eng_value": 63.0,
+  "eng_unit": "%",
+  "status": "OK",
+  "timestamp": 1775079600000
+}

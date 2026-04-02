@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dmakerlabs.com/schemas/aio/live-payload.schema.json",
+  "title": "AIO Live Payload",
+  "type": "object",
+  "required": [
+    "device_id",
+    "hardware",
+    "pin",
+    "adc",
+    "adc_max",
+    "vref",
+    "timestamp"
+  ],
+  "properties": {
+    "device_id": { "type": "string", "minLength": 1 },
+    "hardware": {
+      "type": "string",
+      "enum": ["ESP32", "ESP8266", "Arduino Nano", "Arduino Uno", "Arduino Mega"]
+    },
+    "pin": { "type": "string", "minLength": 1 },
+    "adc": { "type": "integer", "minimum": 0 },
+    "adc_max": { "type": "integer", "minimum": 1 },
+    "vref": { "type": "number", "exclusiveMinimum": 0 },
+    "voltage": { "type": "number" },
+    "percent": { "type": "number", "minimum": 0, "maximum": 100 },
+    "current_ma": { "type": "number" },
+    "eng_value": { "type": "number" },
+    "eng_unit": { "type": "string" },
+    "status": { "type": "string" },
+    "timestamp": { "type": "integer", "minimum": 0 }
+  },
+  "additionalProperties": false
+}

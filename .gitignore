@@ -1,0 +1,22 @@
+# Root workspace hygiene
+/backups/
+/releases/*.tmp
+/releases/android/*.apk
+/releases/desktop/*.zip
+/releases/desktop/*.exe
+
+# OS / editor
+Thumbs.db
+.DS_Store
+
+# Android local and generated files
+/android/.gradle/
+/android/**/build/
+/android/local.properties
+/android/release-signing.properties
+/android/keystore/
+
+# Desktop generated files
+/desktop/aio-scada-desktop/node_modules/
+/desktop/aio-scada-desktop/dist/
+/desktop/aio-scada-desktop/release-final/

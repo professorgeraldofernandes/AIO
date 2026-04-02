@@ -1,0 +1,83 @@
+{
+    "name":  "aio-scada-desktop",
+    "version":  "1.0.0",
+    "private":  true,
+    "author":  "DMakerLabs",
+    "description":  "AIO SCADA Desktop - runtime grafico e aquisicao local no PC",
+    "main":  "main.js",
+    "scripts":  {
+                    "start":  "electron .",
+                    "check":  "node --check main.js \u0026\u0026 node --check preload.js \u0026\u0026 node --check src/main/desktopAnalogService.js",
+                    "dist":  "electron-builder --win nsis",
+                    "dist:installer":  "electron-builder --win nsis",
+                    "dist:portable":  "electron-builder --win portable",
+                    "dist:dir":  "electron-builder --dir"
+                },
+    "dependencies":  {
+                         "serialport":  "^12.0.0"
+                     },
+    "devDependencies":  {
+                            "electron":  "^37.2.1",
+                            "electron-builder":  "^26.0.12"
+                        },
+    "build":  {
+                  "appId":  "br.com.dmakerlabs.aioscada",
+                  "productName":  "AIO SCADA Desktop",
+                  "copyright":  "Copyright (c) 2026 DMakerLabs",
+                  "directories":  {
+                                      "output":  "dist",
+                                      "buildResources":  "build-resources"
+                                  },
+                  "files":  [
+                                "main.js",
+                                "preload.js",
+                                "src/**/*",
+                                "package.json"
+                            ],
+                  "extraResources":  [
+                                         {
+                                             "from":  "../../packages/chart-runtime",
+                                             "to":  "chart-runtime",
+                                             "filter":  [
+                                                            "**/*"
+                                                        ]
+                                         }
+                                     ],
+                  "extraMetadata":  {
+                                        "main":  "main.js"
+                                    },
+                  "asar":  true,
+                  "win":  {
+                              "target":  [
+                                             {
+                                                 "target":  "nsis",
+                                                 "arch":  [
+                                                              "x64"
+                                                          ]
+                                             }
+                                         ],
+                              "icon":  "build-resources/icon.ico",
+                              "artifactName":  "AIO-SCADA-Desktop-${version}-${arch}.${ext}",
+                              "signAndEditExecutable":  false
+                          },
+                  "nsis":  {
+                               "artifactName":  "AIO-SCADA-Desktop-Setup-${version}.${ext}",
+                               "oneClick":  false,
+                               "allowToChangeInstallationDirectory":  true,
+                               "allowElevation":  true,
+                               "perMachine":  false,
+                               "createDesktopShortcut":  true,
+                               "createStartMenuShortcut":  true,
+                               "shortcutName":  "AIO SCADA Desktop",
+                               "runAfterFinish":  true,
+                               "deleteAppDataOnUninstall":  false,
+                               "installerIcon":  "build-resources/icon.ico",
+                               "installerHeaderIcon":  "build-resources/icon.ico",
+                               "uninstallerIcon":  "build-resources/icon.ico",
+                               "uninstallDisplayName":  "AIO SCADA Desktop"
+                           },
+                  "portable":  {
+                                   "artifactName":  "AIO-SCADA-Desktop-Portable-${version}.${ext}"
+                               }
+              }
+}

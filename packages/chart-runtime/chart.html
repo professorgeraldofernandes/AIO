@@ -1,0 +1,706 @@
+﻿<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AIO</title>
+  <style>
+    :root {
+      --bg: #0d1724;
+      --panel: #14263d;
+      --panel-2: #102033;
+      --panel-3: #09131f;
+      --primary: #1e3a5f;
+      --primary-dark: #14263d;
+      --accent: #00c853;
+      --accent-soft: rgba(0, 200, 83, 0.18);
+      --grid: #2b4562;
+      --line: #00c853;
+      --line-soft: rgba(0, 200, 83, 0.24);
+      --text: #e8eef5;
+      --muted: #99aabe;
+      --warn: #ffc107;
+      --danger: #ff6f61;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      min-height: 100%;
+      background:
+        linear-gradient(180deg, rgba(30, 58, 95, 0.28) 0%, rgba(13, 23, 36, 0.96) 24%, rgba(13, 23, 36, 1) 100%),
+        linear-gradient(135deg, rgba(0, 200, 83, 0.05), rgba(20, 38, 61, 0.92));
+      color: var(--text);
+      font-family: "Bahnschrift SemiCondensed", "Segoe UI Variable", "Segoe UI", sans-serif;
+    }
+
+    body {
+      padding: 0;
+    }
+
+    .runtime {
+      min-height: 100vh;
+      padding: 10px;
+    }
+
+    .panel {
+      min-height: calc(100vh - 20px);
+      display: grid;
+      grid-template-rows: auto auto 1fr;
+      gap: 10px;
+      padding: 12px;
+      background:
+        linear-gradient(180deg, rgba(30, 58, 95, 0.26), rgba(20, 38, 61, 0.96) 22%, rgba(16, 32, 51, 1) 100%);
+      border: 1px solid var(--grid);
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.02);
+    }
+
+    .topbar {
+      display: grid;
+      grid-template-columns: minmax(0, 1.4fr) minmax(220px, 0.9fr);
+      gap: 10px;
+      align-items: stretch;
+    }
+
+    .title-block,
+    .meta-block,
+    .stat,
+    .chart-shell {
+      border: 1px solid var(--grid);
+      background: linear-gradient(180deg, rgba(20, 38, 61, 0.92), rgba(9, 19, 31, 0.98));
+    }
+
+    .title-block {
+      padding: 12px 14px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .title-block::before {
+      content: "";
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 4px;
+      background: var(--accent);
+      box-shadow: 0 0 16px rgba(0, 200, 83, 0.35);
+    }
+
+    .eyebrow {
+      margin: 0 0 6px 0;
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+
+    .title {
+      margin: 0;
+      font-size: 23px;
+      line-height: 1;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+    }
+
+    .subtitle {
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .meta-block {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1px;
+      background: var(--grid);
+    }
+
+    .meta-cell {
+      padding: 12px 14px;
+      background: linear-gradient(180deg, rgba(16, 32, 51, 1), rgba(9, 19, 31, 1));
+    }
+
+    .meta-label {
+      display: block;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+
+    .meta-value {
+      margin-top: 7px;
+      display: block;
+      color: var(--text);
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1.1;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .stat {
+      padding: 10px 12px;
+    }
+
+    .stat-label {
+      display: block;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    .stat-value {
+      display: block;
+      margin-top: 8px;
+      color: #98f5b6;
+      font-size: 20px;
+      font-weight: 400;
+      line-height: 1.1;
+      font-family: "Cascadia Mono", "Consolas", "Courier New", monospace;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .chart-shell {
+      position: relative;
+      overflow: hidden;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+    }
+
+    .chart-head,
+    .chart-foot {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      padding: 10px 12px;
+      background: linear-gradient(180deg, rgba(30, 58, 95, 0.3), rgba(9, 19, 31, 0.8));
+      border-bottom: 1px solid var(--grid);
+    }
+
+    .chart-foot {
+      border-top: 1px solid var(--grid);
+      border-bottom: 0;
+      background: linear-gradient(180deg, rgba(9, 19, 31, 0.75), rgba(20, 38, 61, 0.3));
+    }
+
+    .chart-title,
+    .chart-foot span {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .chart-title strong,
+    .chart-foot strong {
+      color: var(--text);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    .chart-area {
+      position: relative;
+      min-height: 260px;
+      background:
+        radial-gradient(circle at top left, rgba(0, 200, 83, 0.08), transparent 35%),
+        linear-gradient(180deg, rgba(5, 9, 14, 0.92), rgba(9, 19, 31, 1));
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      min-height: 260px;
+    }
+
+    .empty {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      text-align: center;
+      background: linear-gradient(180deg, rgba(5, 9, 14, 0.2), rgba(5, 9, 14, 0.55));
+    }
+
+    .status-live {
+      color: var(--accent);
+    }
+
+    .status-idle {
+      color: var(--warn);
+    }
+
+    @media (max-width: 760px) {
+      .runtime {
+        padding: 8px;
+      }
+
+      .panel {
+        min-height: calc(100vh - 16px);
+        padding: 10px;
+      }
+
+      .topbar {
+        grid-template-columns: 1fr;
+      }
+
+      .stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .title {
+        font-size: 20px;
+      }
+
+      .stat-value {
+        font-size: 18px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="runtime">
+    <div class="panel">
+      <div class="topbar">
+        <div class="title-block">
+          <div class="eyebrow">AIO Runtime</div>
+          <h1 class="title" id="title">AIO</h1>
+          <div class="subtitle" id="subtitle">Aguardando dados do gráfico</div>
+        </div>
+
+        <div class="meta-block">
+          <div class="meta-cell">
+            <span class="meta-label">Sinal</span>
+            <span class="meta-value" id="signalName">Tensão</span>
+          </div>
+          <div class="meta-cell">
+            <span class="meta-label">Janela</span>
+            <span class="meta-value" id="meta">60 s</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><span class="stat-label">Atual</span><strong class="stat-value" id="cur">--</strong></div>
+        <div class="stat"><span class="stat-label">Mínimo</span><strong class="stat-value" id="min">--</strong></div>
+        <div class="stat"><span class="stat-label">Máximo</span><strong class="stat-value" id="max">--</strong></div>
+        <div class="stat"><span class="stat-label">Média</span><strong class="stat-value" id="avg">--</strong></div>
+      </div>
+
+      <div class="chart-shell">
+        <div class="chart-head">
+          <span class="chart-title">Modo <strong id="statusLabel" class="status-idle">Parado</strong></span>
+          <span class="chart-title">Pontos <strong id="pointCount">0</strong></span>
+        </div>
+        <div class="chart-area">
+          <canvas id="chart"></canvas>
+          <div class="empty" id="empty">Sem dados para exibir na janela ativa</div>
+        </div>
+        <div class="chart-foot">
+          <span>Escala <strong id="rangeLabel">--</strong></span>
+          <span>Unidade <strong id="unitLabel">V</strong></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const state = {
+        signal: "voltage",
+        unit: "V",
+        title: "AIO",
+        windowMs: 60000,
+        points: [],
+        lastRaw: ""
+      };
+
+      const canvas = document.getElementById("chart");
+      const ctx = canvas.getContext("2d");
+      const emptyEl = document.getElementById("empty");
+
+      const els = {
+        title: document.getElementById("title"),
+        subtitle: document.getElementById("subtitle"),
+        signalName: document.getElementById("signalName"),
+        meta: document.getElementById("meta"),
+        cur: document.getElementById("cur"),
+        min: document.getElementById("min"),
+        max: document.getElementById("max"),
+        avg: document.getElementById("avg"),
+        statusLabel: document.getElementById("statusLabel"),
+        pointCount: document.getElementById("pointCount"),
+        rangeLabel: document.getElementById("rangeLabel"),
+        unitLabel: document.getElementById("unitLabel")
+      };
+
+      const numberFormatter = new Intl.NumberFormat("pt-BR", {
+        minimumFractionDigits: 3,
+        maximumFractionDigits: 3
+      });
+
+      function bridgeGet() {
+        try {
+          if (window.AIOBridge && typeof window.AIOBridge.consume === "function") {
+            return window.AIOBridge.consume() || "";
+          }
+          if (window.AppInventor && typeof window.AppInventor.getWebViewString === "function") {
+            return window.AppInventor.getWebViewString() || "";
+          }
+          if (typeof window.__AIO_CHART_COMMAND__ === "string" && window.__AIO_CHART_COMMAND__) {
+            const raw = window.__AIO_CHART_COMMAND__;
+            window.__AIO_CHART_COMMAND__ = "";
+            return raw;
+          }
+        } catch (err) {
+        }
+        return "";
+      }
+
+      function signalLabel(signal) {
+        switch (signal) {
+          case "adc":
+            return "ADC";
+          case "percent":
+            return "Percentual";
+          case "current_ma":
+            return "4-20 mA";
+          case "eng_value":
+            return "Engenharia";
+          default:
+            return "Tensão";
+        }
+      }
+
+      function windowLabel(windowMs) {
+        if (windowMs >= 900000) return "15 min";
+        if (windowMs >= 300000) return "5 min";
+        if (windowMs >= 60000) return Math.round(windowMs / 60000) + " min";
+        return Math.round(windowMs / 1000) + " s";
+      }
+
+      function formatValue(value) {
+        if (typeof value !== "number" || Number.isNaN(value)) {
+          return "--";
+        }
+        return numberFormatter.format(value) + " " + state.unit;
+      }
+
+      function formatShortValue(value) {
+        if (typeof value !== "number" || Number.isNaN(value)) {
+          return "--";
+        }
+        return numberFormatter.format(value);
+      }
+
+      function getStats() {
+        if (!state.points.length) {
+          return null;
+        }
+        let min = state.points[0].value;
+        let max = state.points[0].value;
+        let sum = 0;
+        for (const point of state.points) {
+          if (point.value < min) min = point.value;
+          if (point.value > max) max = point.value;
+          sum += point.value;
+        }
+        return {
+          current: state.points[state.points.length - 1].value,
+          min,
+          max,
+          avg: sum / state.points.length
+        };
+      }
+
+      function prunePoints() {
+        if (!state.points.length) {
+          return;
+        }
+        const lastTs = state.points[state.points.length - 1].timestamp;
+        const cutoff = lastTs - state.windowMs;
+        state.points = state.points.filter((point) => point.timestamp >= cutoff);
+      }
+
+      function setCanvasSize() {
+        const ratio = Math.max(window.devicePixelRatio || 1, 1);
+        const width = canvas.clientWidth || 300;
+        const height = canvas.clientHeight || 260;
+        canvas.width = Math.floor(width * ratio);
+        canvas.height = Math.floor(height * ratio);
+        ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      }
+
+      function drawBackground(width, height) {
+        const bg = ctx.createLinearGradient(0, 0, 0, height);
+        bg.addColorStop(0, "rgba(20, 38, 61, 0.20)");
+        bg.addColorStop(1, "rgba(5, 9, 14, 0.02)");
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, width, height);
+      }
+
+      function drawGrid(width, height, padding) {
+        ctx.strokeStyle = "rgba(43, 69, 98, 0.95)";
+        ctx.lineWidth = 1;
+
+        for (let i = 0; i <= 5; i += 1) {
+          const x = padding.left + ((width - padding.left - padding.right) * i) / 5;
+          ctx.beginPath();
+          ctx.moveTo(x, padding.top);
+          ctx.lineTo(x, height - padding.bottom);
+          ctx.stroke();
+        }
+
+        for (let i = 0; i <= 4; i += 1) {
+          const y = padding.top + ((height - padding.top - padding.bottom) * i) / 4;
+          ctx.beginPath();
+          ctx.moveTo(padding.left, y);
+          ctx.lineTo(width - padding.right, y);
+          ctx.stroke();
+        }
+      }
+
+      function drawScaleLabels(width, height, padding, minValue, maxValue, firstTs, lastTs) {
+        ctx.fillStyle = "#99aabe";
+        ctx.font = "11px Consolas, monospace";
+        ctx.textBaseline = "middle";
+
+        ctx.fillText(formatShortValue(maxValue), padding.left + 6, padding.top + 10);
+        ctx.fillText(formatShortValue(minValue), padding.left + 6, height - padding.bottom - 10);
+
+        ctx.textBaseline = "alphabetic";
+        ctx.fillText(new Date(firstTs).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" }), padding.left, height - 8);
+        const lastLabel = new Date(lastTs).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        const labelWidth = ctx.measureText(lastLabel).width;
+        ctx.fillText(lastLabel, width - padding.right - labelWidth, height - 8);
+      }
+
+      function drawSeries(width, height, padding, minValue, maxValue) {
+        if (!state.points.length) {
+          return;
+        }
+
+        const left = padding.left;
+        const right = width - padding.right;
+        const top = padding.top;
+        const bottom = height - padding.bottom;
+        const firstTs = state.points[0].timestamp;
+        const lastTs = state.points[state.points.length - 1].timestamp;
+        const timeSpan = Math.max(lastTs - firstTs, 1);
+        const valueSpan = Math.max(maxValue - minValue, 0.0001);
+
+        const coords = state.points.map((point) => {
+          const x = left + ((point.timestamp - firstTs) / timeSpan) * (right - left);
+          const y = bottom - ((point.value - minValue) / valueSpan) * (bottom - top);
+          return { x, y };
+        });
+
+        const fill = ctx.createLinearGradient(0, top, 0, bottom);
+        fill.addColorStop(0, "rgba(0, 200, 83, 0.34)");
+        fill.addColorStop(1, "rgba(0, 200, 83, 0.02)");
+
+        ctx.beginPath();
+        coords.forEach((point, index) => {
+          if (index === 0) {
+            ctx.moveTo(point.x, point.y);
+          } else {
+            ctx.lineTo(point.x, point.y);
+          }
+        });
+        ctx.lineTo(coords[coords.length - 1].x, bottom);
+        ctx.lineTo(coords[0].x, bottom);
+        ctx.closePath();
+        ctx.fillStyle = fill;
+        ctx.fill();
+
+        ctx.beginPath();
+        coords.forEach((point, index) => {
+          if (index === 0) {
+            ctx.moveTo(point.x, point.y);
+          } else {
+            ctx.lineTo(point.x, point.y);
+          }
+        });
+        ctx.strokeStyle = "#00c853";
+        ctx.lineWidth = 2.4;
+        ctx.lineJoin = "round";
+        ctx.lineCap = "round";
+        ctx.stroke();
+
+        const last = coords[coords.length - 1];
+        ctx.beginPath();
+        ctx.arc(last.x, last.y, 4.5, 0, Math.PI * 2);
+        ctx.fillStyle = "#00c853";
+        ctx.fill();
+        ctx.strokeStyle = "rgba(232, 238, 245, 0.72)";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        drawScaleLabels(width, height, padding, minValue, maxValue, firstTs, lastTs);
+      }
+
+      function updateHeader(stats) {
+        els.title.textContent = state.title || "AIO";
+        els.signalName.textContent = signalLabel(state.signal);
+        els.meta.textContent = windowLabel(state.windowMs);
+        els.unitLabel.textContent = state.unit || "--";
+        els.pointCount.textContent = String(state.points.length);
+
+        if (!stats) {
+          els.subtitle.textContent = "Aguardando dados do gráfico";
+          els.statusLabel.textContent = "Parado";
+          els.statusLabel.className = "status-idle";
+          els.rangeLabel.textContent = "--";
+          return;
+        }
+
+        const lastTimestamp = state.points[state.points.length - 1].timestamp;
+        els.subtitle.textContent = "Última amostra " + new Date(lastTimestamp).toLocaleTimeString("pt-BR");
+        els.statusLabel.textContent = "Ativo";
+        els.statusLabel.className = "status-live";
+        els.rangeLabel.textContent = formatShortValue(stats.min) + " a " + formatShortValue(stats.max);
+      }
+
+      function render() {
+        setCanvasSize();
+        const width = canvas.clientWidth || 300;
+        const height = canvas.clientHeight || 260;
+        const padding = { top: 22, right: 14, bottom: 28, left: 14 };
+
+        ctx.clearRect(0, 0, width, height);
+        drawBackground(width, height);
+
+        const stats = getStats();
+        updateHeader(stats);
+
+        if (!stats) {
+          emptyEl.style.display = "flex";
+          els.cur.textContent = "--";
+          els.min.textContent = "--";
+          els.max.textContent = "--";
+          els.avg.textContent = "--";
+          return;
+        }
+
+        emptyEl.style.display = "none";
+        els.cur.textContent = formatValue(stats.current);
+        els.min.textContent = formatValue(stats.min);
+        els.max.textContent = formatValue(stats.max);
+        els.avg.textContent = formatValue(stats.avg);
+
+        const dynamicPadding = Math.max((stats.max - stats.min) * 0.08, Math.abs(stats.current || 0) * 0.02, 0.25);
+        const minValue = stats.min - dynamicPadding;
+        const maxValue = stats.max + dynamicPadding;
+
+        drawGrid(width, height, padding);
+        drawSeries(width, height, padding, minValue, maxValue);
+      }
+
+      function applyCommand(command) {
+        if (!command || !command.type) {
+          return;
+        }
+
+        if (command.type === "init") {
+          state.title = command.title || state.title;
+          state.signal = command.signal || state.signal;
+          state.unit = command.unit || state.unit;
+          state.windowMs = Number(command.windowMs || state.windowMs);
+        }
+
+        if (command.type === "replace") {
+          state.title = command.title || state.title;
+          state.signal = command.signal || state.signal;
+          state.unit = command.unit || state.unit;
+          state.windowMs = Number(command.windowMs || state.windowMs);
+          state.points = Array.isArray(command.points) ? command.points.slice() : [];
+          prunePoints();
+        }
+
+        if (command.type === "append") {
+          state.title = command.title || state.title;
+          state.signal = command.signal || state.signal;
+          state.unit = command.unit || state.unit;
+          state.windowMs = Number(command.windowMs || state.windowMs);
+          if (typeof command.timestamp === "number" && typeof command.value === "number") {
+            state.points.push({ timestamp: command.timestamp, value: command.value });
+            prunePoints();
+          }
+        }
+
+        if (command.type === "clear") {
+          state.points = [];
+        }
+
+        render();
+      }
+
+      function pollBridge() {
+        const raw = bridgeGet();
+        if (!raw || raw === state.lastRaw) {
+          return;
+        }
+        state.lastRaw = raw;
+        try {
+          applyCommand(JSON.parse(raw));
+        } catch (err) {
+        }
+      }
+
+      window.AIOChartRuntime = {
+        push(command) {
+          try {
+            const raw = typeof command === "string" ? command : JSON.stringify(command);
+            state.lastRaw = raw;
+            applyCommand(typeof command === "string" ? JSON.parse(command) : command);
+          } catch (err) {
+          }
+        }
+      };
+
+      window.addEventListener("message", function (event) {
+        if (!event || event.data == null) {
+          return;
+        }
+        try {
+          const command = typeof event.data === "string" ? JSON.parse(event.data) : event.data;
+          applyCommand(command);
+        } catch (err) {
+        }
+      });
+
+      window.addEventListener("resize", render);
+      render();
+      setInterval(pollBridge, 150);
+    })();
+  </script>
+  <script src="chart-desktop.js"></script>
+</body>
+</html>
+
