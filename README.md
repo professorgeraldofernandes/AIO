@@ -34,3 +34,7 @@ AIO is a cross-platform analog acquisition and visualization suite focused on lo
 ## Publish notes
 - GitHub publish checklist: [docs/github-publish-checklist.md](docs/github-publish-checklist.md)
 - Final release artifacts kept locally: [releases/README.md](releases/README.md)
+## License
+- License: [Apache-2.0](LICENSE)
+- Attribution notices: [NOTICE](NOTICE)
+- Naming and branding guidance: [TRADEMARKS.md](TRADEMARKS.md)
