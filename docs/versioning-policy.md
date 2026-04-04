@@ -1,23 +1,28 @@
-# Versioning Policy
+# Politica de Versionamento
 
-This suite uses Semantic Versioning (`MAJOR.MINOR.PATCH`).
+Esta suite usa Semantic Versioning (`MAJOR.MINOR.PATCH`).
 
-## Meaning
-- `MAJOR`: incompatible protocol, packaging or workflow changes.
-- `MINOR`: backward-compatible features, new transports, new hardware templates or major UX improvements.
-- `PATCH`: bug fixes, packaging fixes, documentation corrections and diagnostics improvements.
+## Significado
 
-## Current version
-- `1.0.0`
+- `MAJOR`: mudancas incompativeis de protocolo, empacotamento ou fluxo
+- `MINOR`: novos recursos compativeis, novos transportes, novos templates de hardware ou melhorias grandes de UX
+- `PATCH`: correcao de bug, ajuste de empacotamento, melhoria de diagnostico ou correcao de documentacao
 
-## Android version code rule
+## Versao atual
+
+- `1.1.0`
+
+## Regra do `versionCode` no Android
+
 - `versionCode = MAJOR * 10000 + MINOR * 100 + PATCH`
-- Example: `1.0.0 -> 10000`
+- exemplo: `1.1.0 -> 10100`
 
-## Release flow
-1. Update `VERSION`.
-2. Run `scripts/sync-version.ps1`.
-3. Update `CHANGELOG.md`.
-4. Generate Android APKs and desktop installer artifacts.
-5. Publish source code to GitHub.
-6. Publish binaries through GitHub Releases, not inside the repository history.
+## Fluxo recomendado de release
+
+1. Atualizar `VERSION`.
+2. Executar `scripts/sync-version.ps1`.
+3. Atualizar `CHANGELOG.md`.
+4. Gerar APKs Android e instalador desktop.
+5. Atualizar notas de release e documentacao.
+6. Publicar o codigo no GitHub.
+7. Publicar binarios no GitHub Releases, fora do historico principal do Git.

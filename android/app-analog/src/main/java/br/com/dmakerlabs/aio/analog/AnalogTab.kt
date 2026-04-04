@@ -6,6 +6,7 @@ enum class AnalogTab(val title: String) {
     VOLTAGE("Tensão"),
     CURRENT("4-20 mA"),
     LEVEL("Nível"),
+    CALIBRATION("Calibração"),
     STATUS("Status"),
     INTEGRATION("Integração"),
 }

@@ -122,6 +122,7 @@ fun AnalogApp(
                         AnalogTab.ADC -> MetricTab(
                             title = "Leitura",
                             displayValue = formatDisplayValue(state.sample.adc.toDouble()),
+                            rawValue = formatDisplayValue(state.sample.adc.toDouble()),
                             unit = "ADC",
                             detailLine = "Faixa de leitura: 0 a ${state.sample.adcMax}",
                             state = state,
@@ -129,6 +130,7 @@ fun AnalogApp(
                         AnalogTab.VOLTAGE -> MetricTab(
                             title = "Tensão",
                             displayValue = formatDisplayValue(state.sample.voltage),
+                            rawValue = formatDisplayValue(state.sample.rawVoltage ?: state.sample.voltage),
                             unit = "V",
                             detailLine = "Referência: ${formatDisplayValue(state.sample.vref)} V",
                             state = state,
@@ -136,6 +138,7 @@ fun AnalogApp(
                         AnalogTab.CURRENT -> MetricTab(
                             title = "4-20 mA",
                             displayValue = formatDisplayValue(state.sample.currentMa),
+                            rawValue = formatDisplayValue(state.sample.rawCurrentMa ?: state.sample.currentMa),
                             unit = "mA",
                             detailLine = "Sinal equivalente: ${formatDisplayValue(state.sample.percent)} %",
                             state = state,
@@ -143,10 +146,12 @@ fun AnalogApp(
                         AnalogTab.LEVEL -> MetricTab(
                             title = "Nível",
                             displayValue = formatDisplayValue(state.sample.engValue),
+                            rawValue = formatDisplayValue(state.sample.rawEngValue ?: state.sample.engValue),
                             unit = state.sample.engUnit.ifBlank { "EU" },
                             detailLine = "Escala de engenharia: ${formatDisplayValue(state.engMin)} a ${formatDisplayValue(state.engMax)} ${state.sample.engUnit}",
                             state = state,
                         )
+                        AnalogTab.CALIBRATION -> CalibrationTabPanel(state = state, viewModel = viewModel)
                         AnalogTab.STATUS -> StatusTab(state)
                         AnalogTab.INTEGRATION -> IntegrationTab(state)
                     }
@@ -548,6 +553,7 @@ private fun FooterActionButton(
 private fun MetricTab(
     title: String,
     displayValue: String,
+    rawValue: String,
     unit: String,
     detailLine: String,
     state: AnalogUiState,
@@ -559,6 +565,14 @@ private fun MetricTab(
             unit = unit,
             detailLine = detailLine,
         )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            InfoCard("Bruto", rawValue, modifier = Modifier.weight(1f))
+            InfoCard("Calibrado", displayValue, modifier = Modifier.weight(1f))
+        }
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -708,7 +722,7 @@ private fun TechnicalStatusCard(
 }
 
 @Composable
-private fun TechnicalNoteCard(
+internal fun TechnicalNoteCard(
     title: String,
     body: String,
     modifier: Modifier = Modifier,
@@ -740,7 +754,7 @@ private fun TechnicalNoteCard(
 }
 
 @Composable
-private fun InfoCard(
+internal fun InfoCard(
     title: String,
     value: String,
     modifier: Modifier = Modifier,
@@ -773,7 +787,7 @@ private fun InfoCard(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun InputCard(
+internal fun InputCard(
     label: String,
     value: String,
     onValueChange: (String) -> Unit,
@@ -811,7 +825,7 @@ private fun InputCard(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun <T> DropdownSelector(
+internal fun <T> DropdownSelector(
     label: String,
     value: String,
     options: List<T>,
@@ -993,7 +1007,7 @@ private fun transportStatusColor(connectionState: ConnectionState): Color = when
     ConnectionState.CONNECTED -> MaterialTheme.colorScheme.tertiary
 }
 
-private fun formatDisplayValue(value: Double?): String {
+internal fun formatDisplayValue(value: Double?): String {
     if (value == null) return "---,---"
     return DecimalFormat("0.000", DecimalFormatSymbols(Locale("pt", "BR"))).format(value)
 }

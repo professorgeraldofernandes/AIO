@@ -1,0 +1,27 @@
+FIRMWARES INCLUIDOS NO PACOTE DESKTOP
+
+Este pacote inclui templates de firmware para facilitar o primeiro teste com o AIO SCADA Desktop.
+
+Pastas principais:
+- firmware\arduino-usb-otg
+- firmware\arduino-bt
+- firmware\esp32-usb-otg
+- firmware\esp32-bt
+- firmware\esp32-http
+- firmware\esp8266-usb-otg
+- firmware\esp8266-bt-bridge
+- firmware\esp8266-http
+
+Guias incluidos:
+- docs\arduino-usb-otg.md
+- docs\bluetooth-classic-firmware.md
+- docs\analog-calculations.md
+- docs\calibration-guide.md
+- docs\app3-pc.md
+
+Sugestao de uso:
+1. Escolha a placa e o modo de comunicacao.
+2. Grave o template de firmware correspondente.
+3. Conecte a placa ao app.
+4. Valide a leitura bruta.
+5. Aplique calibracao local se necessario.

@@ -104,7 +104,7 @@ class DesktopAnalogService extends EventEmitter {
         this.readInFlight = false;
       }
     }, safeInterval);
-    this.emitStatus({ connected: true, reading: true, message: `Aquisicao continua iniciada (${safeInterval} ms).` });
+    this.emitStatus({ connected: true, reading: true, message: `Aquisição contínua iniciada (${safeInterval} ms).` });
     return { ok: true, intervalMs: safeInterval };
   }
 
@@ -112,7 +112,7 @@ class DesktopAnalogService extends EventEmitter {
     if (this.pollTimer) {
       clearInterval(this.pollTimer);
       this.pollTimer = null;
-      this.emitStatus({ connected: true, reading: false, message: "Aquisicao continua parada." });
+      this.emitStatus({ connected: true, reading: false, message: "Aquisição contínua parada." });
     }
     return { ok: true };
   }
@@ -489,7 +489,7 @@ class DesktopAnalogService extends EventEmitter {
     if (String(context.hardwareId).startsWith("ARDUINO") && (text.includes("arduino") || text.includes("ch340") || text.includes("ftdi") || text.includes("mega") || text.includes("uno") || text.includes("nano"))) score += 22;
 
     const hint = hints.length
-      ? hints.join(" â€¢ ")
+      ? hints.join(" • ")
       : (context.communicationMode === "bluetooth_classic" ? "Porta COM para Bluetooth SPP" : "Porta COM serial detectada");
 
     return {
@@ -505,7 +505,7 @@ class DesktopAnalogService extends EventEmitter {
     if (port.manufacturer) parts.push(port.manufacturer);
     if (port.friendlyName) parts.push(port.friendlyName);
     if (port.productId && port.vendorId) parts.push(`VID:${port.vendorId} PID:${port.productId}`);
-    return parts.join(" â€¢ ");
+    return parts.join(" • ");
   }
 
   extractDataFrame(buffer) {

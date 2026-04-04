@@ -1,6 +1,7 @@
 ﻿package br.com.dmakerlabs.aio.analog
 
 import android.app.Application
+import android.content.Context
 import android.content.Intent
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -12,6 +13,11 @@ import br.com.dmakerlabs.aio.analog.data.WifiHttpAnalogClient
 import br.com.dmakerlabs.aio.protocol.AioRealtimeBridge
 import br.com.dmakerlabs.aio.protocol.AnalogSample
 import br.com.dmakerlabs.aio.protocol.AnalogSensorProfile
+import br.com.dmakerlabs.aio.protocol.CalibrationMath
+import br.com.dmakerlabs.aio.protocol.CalibrationMode
+import br.com.dmakerlabs.aio.protocol.CalibrationPoint
+import br.com.dmakerlabs.aio.protocol.CalibrationProfile
+import br.com.dmakerlabs.aio.protocol.CalibrationSignal
 import br.com.dmakerlabs.aio.protocol.CommunicationMode
 import br.com.dmakerlabs.aio.protocol.HardwareProfile
 import kotlinx.coroutines.CancellationException
@@ -31,6 +37,7 @@ class AnalogViewModel(
 ) : AndroidViewModel(application) {
     private val bluetoothSerialAnalogClient = BluetoothSerialAnalogClient(application)
     private val usbSerialAnalogClient = UsbSerialAnalogClient(application)
+    private val preferences = application.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
     private val _uiState = MutableStateFlow(AnalogUiState())
     val uiState: StateFlow<AnalogUiState> = _uiState.asStateFlow()
@@ -40,13 +47,18 @@ class AnalogViewModel(
 
     init {
         val state = _uiState.value
+        val calibrationProfiles = loadCalibrationProfiles()
         _uiState.value = state.copy(
-            sample = buildSample(
-                profile = state.hardwareProfile,
-                deviceId = state.deviceId,
-                engMin = state.engMin,
-                engMax = state.engMax,
-                engUnit = state.engUnit,
+            calibrationProfiles = calibrationProfiles,
+            sample = applyCalibrationToSample(
+                sample = buildSample(
+                    profile = state.hardwareProfile,
+                    deviceId = state.deviceId,
+                    engMin = state.engMin,
+                    engMax = state.engMax,
+                    engUnit = state.engUnit,
+                ),
+                calibrationProfiles = calibrationProfiles,
             ),
         )
         refreshBluetoothDevices(logResult = false)
@@ -63,12 +75,15 @@ class AnalogViewModel(
             state.copy(
                 hardwareProfile = profile,
                 deviceId = nextDeviceId,
-                sample = buildSample(
-                    profile = profile,
-                    deviceId = nextDeviceId,
-                    engMin = state.engMin,
-                    engMax = state.engMax,
-                    engUnit = state.engUnit,
+                sample = applyCalibrationToSample(
+                    sample = buildSample(
+                        profile = profile,
+                        deviceId = nextDeviceId,
+                        engMin = state.engMin,
+                        engMax = state.engMax,
+                        engUnit = state.engUnit,
+                    ),
+                    calibrationProfiles = state.calibrationProfiles,
                 ),
                 logs = appendLog(state.logs, "Hardware selecionado: ${profile.displayName}"),
             )
@@ -110,7 +125,10 @@ class AnalogViewModel(
     fun selectAnalogPin(pin: String) {
         _uiState.update { state ->
             state.copy(
-                sample = state.sample.copy(pin = pin),
+                sample = applyCalibrationToSample(
+                    sample = state.sample.copy(pin = pin),
+                    calibrationProfiles = state.calibrationProfiles,
+                ),
                 logs = appendLog(state.logs, "Pino analógico selecionado: $pin"),
             )
         }
@@ -168,7 +186,10 @@ class AnalogViewModel(
             val safeValue = value.ifBlank { defaultDeviceId(state.hardwareProfile) }
             state.copy(
                 deviceId = safeValue,
-                sample = state.sample.copy(deviceId = safeValue),
+                sample = applyCalibrationToSample(
+                    sample = state.sample.copy(deviceId = safeValue),
+                    calibrationProfiles = state.calibrationProfiles,
+                ),
             )
         }
     }
@@ -181,6 +202,112 @@ class AnalogViewModel(
         val normalized = value.filter(Char::isDigit).take(7)
         _uiState.update {
             it.copy(serialBaudRate = normalized.ifBlank { DEFAULT_SERIAL_BAUD.toString() })
+        }
+    }
+
+    fun selectCalibrationSignal(signal: CalibrationSignal) {
+        _uiState.update { state ->
+            state.copy(
+                calibrationSignal = signal,
+                calibrationReferenceInput = "",
+                calibrationCapturePoints = emptyList(),
+                logs = appendLog(state.logs, "Calibração pronta para ${signal.displayName.lowercase()}."),
+            )
+        }
+    }
+
+    fun selectCalibrationMode(mode: CalibrationMode) {
+        _uiState.update { state ->
+            state.copy(
+                calibrationMode = mode,
+                calibrationCapturePoints = emptyList(),
+                logs = appendLog(state.logs, "Método de calibração: ${mode.displayName}."),
+            )
+        }
+    }
+
+    fun updateCalibrationReferenceInput(value: String) {
+        _uiState.update { it.copy(calibrationReferenceInput = value.replace(',', '.')) }
+    }
+
+    fun addCalibrationPoint() {
+        _uiState.update { state ->
+            val reference = state.calibrationReferenceInput.toDoubleOrNull()
+                ?: return@update state.copy(
+                    logs = appendLog(state.logs, "Digite a referência real antes de capturar."),
+                )
+            val measured = state.sample.rawValueFor(state.calibrationSignal)
+                ?: state.sample.calibratedValueFor(state.calibrationSignal)
+                ?: return@update state.copy(
+                    logs = appendLog(state.logs, "Não há leitura válida para capturar o ponto."),
+                )
+            val nextPoint = CalibrationPoint(measured = measured, reference = reference)
+            val nextPoints = when (state.calibrationMode) {
+                CalibrationMode.TWO_POINT -> (state.calibrationCapturePoints + nextPoint).takeLast(2)
+                CalibrationMode.LINEAR_REGRESSION -> (state.calibrationCapturePoints + nextPoint).takeLast(12)
+            }
+            state.copy(
+                calibrationReferenceInput = "",
+                calibrationCapturePoints = nextPoints,
+                logs = appendLog(state.logs, "Ponto ${nextPoints.size} capturado: bruto ${measured} -> ref ${reference}."),
+            )
+        }
+    }
+
+    fun clearCalibrationPoints() {
+        _uiState.update { state ->
+            state.copy(
+                calibrationReferenceInput = "",
+                calibrationCapturePoints = emptyList(),
+                logs = appendLog(state.logs, "Pontos de calibração limpos."),
+            )
+        }
+    }
+
+    fun applyCalibrationForSelectedSignal() {
+        val state = _uiState.value
+        val rawSample = uncalibratedSample(state.sample)
+        val profile = runCatching {
+            CalibrationMath.fit(
+                sample = rawSample,
+                signal = state.calibrationSignal,
+                mode = state.calibrationMode,
+                points = state.calibrationCapturePoints,
+            )
+        }.getOrElse { error ->
+            _uiState.update {
+                it.copy(logs = appendLog(it.logs, "Falha na calibração: ${error.userMessage()}"))
+            }
+            return
+        }
+        val nextProfiles = replaceCalibrationProfile(state.calibrationProfiles, profile)
+        saveCalibrationProfiles(nextProfiles)
+        _uiState.update {
+            it.copy(
+                calibrationProfiles = nextProfiles,
+                calibrationCapturePoints = emptyList(),
+                calibrationReferenceInput = "",
+                sample = applyCalibrationToSample(rawSample, nextProfiles),
+                logs = appendLog(it.logs, "Calibração aplicada em ${profile.signal.displayName.lowercase()}."),
+            )
+        }
+    }
+
+    fun removeCalibrationForSelectedSignal() {
+        val state = _uiState.value
+        val rawSample = uncalibratedSample(state.sample)
+        val nextProfiles = state.calibrationProfiles.filterNot {
+            it.signal == state.calibrationSignal && it.matches(rawSample)
+        }
+        saveCalibrationProfiles(nextProfiles)
+        _uiState.update {
+            it.copy(
+                calibrationProfiles = nextProfiles,
+                calibrationCapturePoints = emptyList(),
+                calibrationReferenceInput = "",
+                sample = applyCalibrationToSample(rawSample, nextProfiles),
+                logs = appendLog(it.logs, "Calibração removida do sinal selecionado."),
+            )
         }
     }
 
@@ -369,6 +496,10 @@ class AnalogViewModel(
             appendLine("ID do dispositivo: ${state.deviceId}")
             appendLine("Pino: ${state.sample.pin}")
             appendLine("Status: ${state.connectionState.label}")
+            currentCalibrationProfile(state)?.let { profile ->
+                appendLine("Calibração: ${profile.signal.displayName} • ${profile.mode.displayName}")
+                appendLine("Ganho/offset: ${profile.gain} / ${profile.offset}")
+            }
             when (state.communicationMode) {
                 CommunicationMode.WIFI_HTTP -> appendLine("Endpoint: ${state.endpointUrl}")
                 CommunicationMode.BLUETOOTH_CLASSIC -> {
@@ -429,8 +560,9 @@ class AnalogViewModel(
                 defaultUnit = state.engUnit,
             )
         }
-    }
-    private fun fallbackSample(state: AnalogUiState): AnalogSample = state.sample.copy(
+    }.applyingCalibration(state.calibrationProfiles)
+
+    private fun fallbackSample(state: AnalogUiState): AnalogSample = uncalibratedSample(state.sample).copy(
         deviceId = state.deviceId,
         hardware = state.hardwareProfile.displayName,
         pin = state.sample.pin,
@@ -620,6 +752,49 @@ class AnalogViewModel(
         application.sendBroadcast(intent)
     }
 
+    private fun applyCalibrationToSample(
+        sample: AnalogSample,
+        calibrationProfiles: List<CalibrationProfile>,
+    ): AnalogSample = uncalibratedSample(sample).applyingCalibration(calibrationProfiles)
+
+    private fun uncalibratedSample(sample: AnalogSample): AnalogSample = sample.copy(
+        voltage = sample.rawVoltage ?: sample.voltage,
+        percent = sample.rawPercent ?: sample.percent,
+        currentMa = sample.rawCurrentMa ?: sample.currentMa,
+        engValue = sample.rawEngValue ?: sample.engValue,
+        rawVoltage = sample.rawVoltage ?: sample.voltage,
+        rawPercent = sample.rawPercent ?: sample.percent,
+        rawCurrentMa = sample.rawCurrentMa ?: sample.currentMa,
+        rawEngValue = sample.rawEngValue ?: sample.engValue,
+    )
+
+    private fun currentCalibrationProfile(
+        state: AnalogUiState,
+        signal: CalibrationSignal = state.calibrationSignal,
+    ): CalibrationProfile? {
+        val sample = uncalibratedSample(state.sample)
+        return state.calibrationProfiles.lastOrNull { it.signal == signal && it.matches(sample) && it.enabled }
+    }
+
+    private fun replaceCalibrationProfile(
+        profiles: List<CalibrationProfile>,
+        profile: CalibrationProfile,
+    ): List<CalibrationProfile> = profiles.filterNot {
+        it.signal == profile.signal &&
+            it.deviceId.equals(profile.deviceId, ignoreCase = true) &&
+            it.hardware.equals(profile.hardware, ignoreCase = true) &&
+            it.pin.equals(profile.pin, ignoreCase = true)
+    } + profile
+
+    private fun loadCalibrationProfiles(): List<CalibrationProfile> =
+        CalibrationMath.deserializeProfiles(preferences.getString(PREF_KEY_CALIBRATION_PROFILES, null))
+
+    private fun saveCalibrationProfiles(profiles: List<CalibrationProfile>) {
+        preferences.edit()
+            .putString(PREF_KEY_CALIBRATION_PROFILES, CalibrationMath.serializeProfiles(profiles))
+            .apply()
+    }
+
     private fun appendLog(logs: List<String>, message: String): List<String> =
         (listOf(message) + logs).take(24)
 
@@ -634,8 +809,14 @@ class AnalogViewModel(
     }
     private companion object {
         const val DEFAULT_SERIAL_BAUD = 115_200
+        const val PREFS_NAME = "aio_analog_preferences"
+        const val PREF_KEY_CALIBRATION_PROFILES = "calibration_profiles"
     }
 }
+
+
+
+
 
 
 

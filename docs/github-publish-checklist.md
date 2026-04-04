@@ -1,23 +1,27 @@
-# GitHub Publish Checklist
+# Checklist de Publicacao no GitHub
 
-## Already checked in this workspace
-- Source code organized by Android, desktop, protocol and shared chart runtime.
-- Desktop release folder renamed to a stable name.
-- Build caches and temporary folders removed.
-- Root `.gitignore`, `.gitattributes` and `.editorconfig` added.
-- Android signing files and keystore ignored.
-- Large release binaries configured to stay out of Git history.
-- Credits, changelog, versioning policy and contribution guide added.
-- License, NOTICE and trademark guidance added.
+## Ja confirmado neste workspace
 
-## Before pushing publicly
-- Create the GitHub repository.
-- Add the remote URL.
-- Confirm whether release APKs and desktop installer should go to GitHub Releases.
-- Review docs for any branding or wording you want to adjust.
-- If desired, replace the local Git commit identity with your public GitHub identity before the first push.
+- codigo-fonte organizado em Android, desktop, protocolo e runtime grafico compartilhado
+- `.gitignore`, `.gitattributes` e `.editorconfig` na raiz
+- chaves, senhas e keystore fora do historico principal do Git
+- creditos, changelog, politica de versionamento e guia de contribuicao presentes
+- licenca, NOTICE e orientacao de marca presentes
+- guia de calibracao e roteiro da comunidade revisados
+- pacote desktop com firmwares e guias incluidos
+- artefatos grandes mantidos fora do historico principal do Git
 
-## Recommended publish strategy
-- Push only source code and documentation to the repository.
-- Publish APKs and desktop installer through GitHub Releases.
-- Keep signing keys and local passwords only on your machine.
+## Antes de publicar uma nova release
+
+- atualizar `VERSION`
+- executar `scripts/sync-version.ps1`
+- revisar `CHANGELOG.md`
+- gerar APKs Android e instalador desktop
+- atualizar `releases/RELEASE_NOTES_*.md`
+- conferir se o pacote desktop inclui `resources/firmware` e `resources/docs`
+
+## Estrategia recomendada
+
+- publicar no repositorio apenas codigo-fonte e documentacao
+- publicar APKs e instalador em GitHub Releases
+- manter arquivos de assinatura e credenciais apenas na maquina local

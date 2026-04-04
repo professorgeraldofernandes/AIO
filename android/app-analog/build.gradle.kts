@@ -28,8 +28,8 @@ android {
         applicationId = "br.com.dmakerlabs.aio"
         minSdk = 26
         targetSdk = 34
-        versionCode = 10000
-        versionName = "1.0.0"
+        versionCode = 10100
+        versionName = "1.1.0"
     }
 
     signingConfigs {

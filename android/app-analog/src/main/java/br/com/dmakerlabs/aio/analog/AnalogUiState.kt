@@ -4,6 +4,10 @@ import br.com.dmakerlabs.aio.analog.data.BluetoothDeviceOption
 import br.com.dmakerlabs.aio.analog.data.UsbSerialDeviceOption
 import br.com.dmakerlabs.aio.protocol.AnalogSample
 import br.com.dmakerlabs.aio.protocol.AnalogSensorProfile
+import br.com.dmakerlabs.aio.protocol.CalibrationMode
+import br.com.dmakerlabs.aio.protocol.CalibrationPoint
+import br.com.dmakerlabs.aio.protocol.CalibrationProfile
+import br.com.dmakerlabs.aio.protocol.CalibrationSignal
 import br.com.dmakerlabs.aio.protocol.CommunicationMode
 import br.com.dmakerlabs.aio.protocol.HardwareProfile
 import br.com.dmakerlabs.aio.protocol.ProtocolExamples
@@ -29,6 +33,11 @@ data class AnalogUiState(
     val engMin: Double = 0.0,
     val engMax: Double = 100.0,
     val engUnit: String = "%",
+    val calibrationSignal: CalibrationSignal = CalibrationSignal.ENG_VALUE,
+    val calibrationMode: CalibrationMode = CalibrationMode.TWO_POINT,
+    val calibrationReferenceInput: String = "",
+    val calibrationCapturePoints: List<CalibrationPoint> = emptyList(),
+    val calibrationProfiles: List<CalibrationProfile> = emptyList(),
     val publishLocalBus: Boolean = true,
     val publishFirebaseMirror: Boolean = false,
     val sample: AnalogSample = ProtocolExamples.esp32Demo().normalized(),

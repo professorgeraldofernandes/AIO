@@ -13,6 +13,10 @@ data class AnalogSample(
     val percent: Double? = null,
     val currentMa: Double? = null,
     val engValue: Double? = null,
+    val rawVoltage: Double? = null,
+    val rawPercent: Double? = null,
+    val rawCurrentMa: Double? = null,
+    val rawEngValue: Double? = null,
     val engUnit: String = "%",
     val status: String = "OK",
     val timestamp: Long,
@@ -24,14 +28,60 @@ data class AnalogSample(
     ): AnalogSample {
         val safePercent = percent ?: AnalogMath.percent(adc = adc, adcMax = adcMax)
         val safeCurrent = currentMa ?: AnalogMath.currentMa(percent = safePercent)
+        val safeVoltage = voltage ?: AnalogMath.voltage(adc = adc, adcMax = adcMax, vref = vref)
+        val safeEngValue = engValue ?: AnalogMath.engineeringValue(percent = safePercent, engMin = engMin, engMax = engMax)
         return copy(
-            voltage = voltage ?: AnalogMath.voltage(adc = adc, adcMax = adcMax, vref = vref),
+            voltage = safeVoltage,
             percent = safePercent,
             currentMa = safeCurrent,
-            engValue = engValue ?: AnalogMath.engineeringValue(percent = safePercent, engMin = engMin, engMax = engMax),
+            engValue = safeEngValue,
+            rawVoltage = rawVoltage ?: safeVoltage,
+            rawPercent = rawPercent ?: safePercent,
+            rawCurrentMa = rawCurrentMa ?: safeCurrent,
+            rawEngValue = rawEngValue ?: safeEngValue,
             engUnit = defaultUnit,
             status = AnalogMath.signalStatus(currentMa = safeCurrent),
         )
+    }
+
+    fun applyingCalibration(profiles: List<CalibrationProfile>): AnalogSample {
+        val baseline = normalized().copy(
+            rawVoltage = rawVoltage ?: voltage,
+            rawPercent = rawPercent ?: percent,
+            rawCurrentMa = rawCurrentMa ?: currentMa,
+            rawEngValue = rawEngValue ?: engValue,
+        )
+        if (profiles.isEmpty()) return baseline
+
+        val matchingProfiles = profiles.filter { it.enabled && it.matches(baseline) }
+        if (matchingProfiles.isEmpty()) return baseline
+
+        val calibratedVoltage = matchingProfiles.firstOrNull { it.signal == CalibrationSignal.VOLTAGE }?.apply(baseline.rawVoltage) ?: baseline.rawVoltage
+        val calibratedPercent = matchingProfiles.firstOrNull { it.signal == CalibrationSignal.PERCENT }?.apply(baseline.rawPercent) ?: baseline.rawPercent
+        val calibratedCurrent = matchingProfiles.firstOrNull { it.signal == CalibrationSignal.CURRENT_MA }?.apply(baseline.rawCurrentMa) ?: baseline.rawCurrentMa
+        val calibratedEngValue = matchingProfiles.firstOrNull { it.signal == CalibrationSignal.ENG_VALUE }?.apply(baseline.rawEngValue) ?: baseline.rawEngValue
+
+        return baseline.copy(
+            voltage = calibratedVoltage,
+            percent = calibratedPercent,
+            currentMa = calibratedCurrent,
+            engValue = calibratedEngValue,
+            status = AnalogMath.signalStatus(currentMa = calibratedCurrent ?: baseline.currentMa ?: 0.0),
+        )
+    }
+
+    fun rawValueFor(signal: CalibrationSignal): Double? = when (signal) {
+        CalibrationSignal.VOLTAGE -> rawVoltage ?: voltage
+        CalibrationSignal.PERCENT -> rawPercent ?: percent
+        CalibrationSignal.CURRENT_MA -> rawCurrentMa ?: currentMa
+        CalibrationSignal.ENG_VALUE -> rawEngValue ?: engValue
+    }
+
+    fun calibratedValueFor(signal: CalibrationSignal): Double? = when (signal) {
+        CalibrationSignal.VOLTAGE -> voltage
+        CalibrationSignal.PERCENT -> percent
+        CalibrationSignal.CURRENT_MA -> currentMa
+        CalibrationSignal.ENG_VALUE -> engValue
     }
 
     fun toJsonString(): String = JSONObject(
@@ -46,6 +96,10 @@ data class AnalogSample(
             "percent" to percent,
             "current_ma" to currentMa,
             "eng_value" to engValue,
+            "raw_voltage" to rawVoltage,
+            "raw_percent" to rawPercent,
+            "raw_current_ma" to rawCurrentMa,
+            "raw_eng_value" to rawEngValue,
             "eng_unit" to engUnit,
             "status" to status,
             "timestamp" to timestamp,
@@ -104,6 +158,10 @@ data class AnalogSample(
                 percent = json.optNullableDouble("percent"),
                 currentMa = json.optNullableDouble("current_ma"),
                 engValue = json.optNullableDouble("eng_value"),
+                rawVoltage = json.optNullableDouble("raw_voltage"),
+                rawPercent = json.optNullableDouble("raw_percent"),
+                rawCurrentMa = json.optNullableDouble("raw_current_ma"),
+                rawEngValue = json.optNullableDouble("raw_eng_value"),
                 engUnit = json.optStringOrDefault("eng_unit", defaultUnit),
                 status = json.optStringOrDefault("status", fallback.status),
                 timestamp = normalizeTransportTimestamp(

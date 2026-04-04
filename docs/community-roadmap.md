@@ -1,23 +1,38 @@
-# Community Roadmap
+# Roteiro da Comunidade
 
-## Purpose
-The AIO suite is meant to help students, makers, technicians and integrators acquire analog data from low-cost hardware, normalize it consistently and visualize it both on mobile and desktop.
+## Proposito
 
-## High-value future improvements
-- Alarm system with high, low, rate-of-change and signal-loss conditions.
-- CSV and JSON export from Android and desktop.
-- Multi-channel acquisition and dashboard layouts.
-- Calibration assistant for sensors with offset/gain adjustment.
-- Historical logging with filtering and playback.
-- Modbus TCP/RTU gateway support.
-- MQTT publishing and subscription modes.
-- Plugin-style sensor templates for common transducers.
-- Better onboarding flows for non-technical users.
-- Multi-language documentation and examples.
+A suite AIO existe para ajudar estudantes, makers, tecnicos, integradores e professores a adquirir sinais analogicos de hardware acessivel, normalizar esses dados de forma consistente e visualiza-los em Android e Windows com a mesma linguagem operacional.
 
-## Community contribution ideas
-- Validate wiring diagrams for specific modules.
-- Share tested firmware presets for new boards.
-- Add screenshots, demo datasets and SCADA panels.
-- Improve installer polish and accessibility.
-- Contribute bug reports with exact hardware, transport and serial logs.
+## O que ja esta entregue
+
+- aquisicao analogica no Android por `Wi-Fi HTTP`, `Bluetooth Classic` e `USB Serial OTG`
+- plotagem em tempo real no Android com runtime compartilhado
+- supervisao no Windows com `USB / COM`, `Bluetooth SPP / COM` e `Wi-Fi HTTP`
+- auto deteccao da melhor `COM` no desktop
+- assistente de calibracao com `2 pontos` e `regressao linear`
+- comparativo `Bruto x Calibrado`
+- templates de firmware para Arduino, ESP32 e ESP8266
+- pacote desktop com firmwares incluidos para facilitar a conexao inicial
+
+## Melhorias de alto valor
+
+- persistencia da calibracao tambem no desktop
+- exportacao dos coeficientes de calibracao para uso no firmware C++
+- sistema de alarmes por faixa, variacao e perda de sinal
+- exportacao CSV e JSON no Android e no desktop
+- historico com filtros, reproducao e comparacao
+- gateway `Modbus TCP/RTU`
+- modos de publicacao e assinatura `MQTT`
+- aquisicao multicanal e dashboards
+- onboarding guiado para usuarios leigos
+- mais idiomas e exemplos completos por sensor
+
+## Como a comunidade pode ajudar
+
+- validar diagramas de ligacao para modulos especificos
+- compartilhar presets testados de firmware por placa e sensor
+- contribuir com exemplos de calibracao em bancada
+- enviar capturas, datasets e paineis SCADA
+- melhorar a acessibilidade do instalador e do runtime desktop
+- reportar bugs informando hardware, transporte, firmware e logs de serial

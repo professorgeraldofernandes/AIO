@@ -1,40 +1,80 @@
 # AIO Suite Local
 
-## Objective
-AIO is a cross-platform analog acquisition and visualization suite focused on low-cost hardware, industrial-style monitoring and educational/laboratory use. The project reads analog signals from boards such as Arduino, ESP32 and ESP8266, normalizes the data with a shared protocol and presents it on Android and Windows with the same visual language.
+## Objetivo
 
-## Modules
-- `App 1 - AIO Analog`: Android acquisition app for Wi-Fi HTTP, Bluetooth Classic and USB Serial OTG.
-- `App 2 - AIO Plot Android`: Android real-time plotting app built on the shared `chart.html` runtime.
-- `App 3 - AIO SCADA Desktop`: Windows supervisory app with local acquisition via Wi-Fi HTTP, USB Serial / COM and Bluetooth SPP / COM.
-- `App 4 - AIO Protocol`: shared data contract, formulas, schemas and firmware templates.
+O AIO e uma suite multiplataforma para aquisicao analogica, visualizacao em tempo real e supervisao com foco em hardware de baixo custo, uso didatico e linguagem visual tecnico-industrial.
 
-## Repository structure
-- `android/`: Android source for App 1, App 2 and shared protocol module.
-- `desktop/aio-scada-desktop/`: Electron source for App 3.
-- `packages/aio-protocol/`: firmware templates, examples and JSON schema.
-- `packages/chart-runtime/`: shared plotting runtime used by Android and desktop.
-- `docs/`: architecture, formulas, publish checklist and roadmap.
-- `scripts/`: local build and utility scripts.
+Hoje o projeto permite:
 
-## Current flows
-- Android: `Hardware -> App 1 -> normalized sample -> App 2 -> chart.html`
-- Desktop: `Hardware -> App 3 -> chart.html`
+- ler sinais analogicos de Arduino, ESP32 e ESP8266
+- normalizar os dados em um contrato unico
+- visualizar os sinais no Android e no Windows
+- calibrar o sinal no app, sem regravar o firmware
+- manter o comparativo `Bruto x Calibrado`
+- distribuir firmwares prontos junto do pacote desktop
 
-## Versioning
-- Current version: `1.0.0`
-- Policy: [docs/versioning-policy.md](docs/versioning-policy.md)
-- Changelog: [CHANGELOG.md](CHANGELOG.md)
+## Modulos
 
-## Community roadmap
-- Roadmap and contribution ideas: [docs/community-roadmap.md](docs/community-roadmap.md)
-- Contribution guide: [CONTRIBUTING.md](CONTRIBUTING.md)
-- Credits: [CREDITS.md](CREDITS.md)
+- `App 1 - AIO Analog`: app Android para aquisicao, normalizacao e calibracao local via `Wi-Fi HTTP`, `Bluetooth Classic` e `USB Serial OTG`
+- `App 2 - AIO Plot Android`: app Android de graficos em tempo real usando o runtime compartilhado `chart.html`
+- `App 3 - AIO SCADA Desktop`: supervisório Windows com aquisicao local via `Wi-Fi HTTP`, `USB Serial / COM` e `Bluetooth SPP / COM`
+- `App 4 - AIO Protocol`: modulo compartilhado com protocolo, formulas e templates de firmware
 
-## Publish notes
-- GitHub publish checklist: [docs/github-publish-checklist.md](docs/github-publish-checklist.md)
-- Final release artifacts kept locally: [releases/README.md](releases/README.md)
-## License
-- License: [Apache-2.0](LICENSE)
-- Attribution notices: [NOTICE](NOTICE)
-- Naming and branding guidance: [TRADEMARKS.md](TRADEMARKS.md)
+## Estrutura do repositorio
+
+- `android/`: codigo-fonte do App 1, App 2 e modulo compartilhado
+- `desktop/aio-scada-desktop/`: codigo-fonte do App 3
+- `packages/aio-protocol/`: firmwares, exemplos e contrato JSON
+- `packages/chart-runtime/`: motor grafico compartilhado entre Android e desktop
+- `docs/`: arquitetura, formulas, calibracao, guias de conexao e roadmap
+- `releases/`: artefatos finais locais e notas de release
+- `scripts/`: scripts de build e manutencao
+
+## Fluxos atuais
+
+- Android: `Hardware -> App 1 -> amostra normalizada -> calibracao opcional -> App 2 -> chart.html`
+- Desktop: `Hardware -> App 3 -> amostra normalizada -> calibracao opcional -> chart.html`
+
+## Calibracao: o que ela faz hoje
+
+A calibracao atual e aplicada no `App 1` e no `App 3`, depois da leitura do hardware.
+
+- ela corrige `offset` e `ganho` sem alterar o firmware C++
+- ela preserva o valor `Bruto` para diagnostico
+- ela exibe o valor `Calibrado` para uso operacional
+- ela atende bem potenciometro, nivel, transdutores lineares, 0,5-4,5 V e 4-20 mA linearizado
+
+Guia detalhado:
+
+- [docs/calibration-guide.md](docs/calibration-guide.md)
+
+## Documentacao principal
+
+- arquitetura geral: [docs/system-architecture.md](docs/system-architecture.md)
+- calculos oficiais: [docs/analog-calculations.md](docs/analog-calculations.md)
+- guia de calibracao: [docs/calibration-guide.md](docs/calibration-guide.md)
+- roteiro da comunidade: [docs/community-roadmap.md](docs/community-roadmap.md)
+- checklist de publicacao: [docs/github-publish-checklist.md](docs/github-publish-checklist.md)
+
+## Versionamento
+
+- versao atual: `1.1.0`
+- politica: [docs/versioning-policy.md](docs/versioning-policy.md)
+- historico: [CHANGELOG.md](CHANGELOG.md)
+
+## Comunidade
+
+- roteiro e melhorias futuras: [docs/community-roadmap.md](docs/community-roadmap.md)
+- como contribuir: [CONTRIBUTING.md](CONTRIBUTING.md)
+- creditos: [CREDITS.md](CREDITS.md)
+
+## Releases
+
+- artefatos finais locais: [releases/README.md](releases/README.md)
+- pacote desktop com firmwares inclusos: consulte os assets em [releases/README.md](releases/README.md) e no GitHub Releases
+
+## Licenca
+
+- licenca: [Apache-2.0](LICENSE)
+- avisos de atribuicao: [NOTICE](NOTICE)
+- orientacao de nome e marca: [TRADEMARKS.md](TRADEMARKS.md)
