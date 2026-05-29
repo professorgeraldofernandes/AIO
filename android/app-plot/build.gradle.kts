@@ -22,14 +22,14 @@ val hasReleaseSigning = !releaseStoreFile.isNullOrBlank() &&
 
 android {
     namespace = "br.com.dmakerlabs.aioplot"
-    compileSdk = 34
+    compileSdk = 35
 
     defaultConfig {
         applicationId = "br.com.dmakerlabs.aioplot"
         minSdk = 26
-        targetSdk = 34
-        versionCode = 10100
-        versionName = "1.1.0"
+        targetSdk = 35
+        versionCode = 10101
+        versionName = "1.1.1"
     }
 
     signingConfigs {

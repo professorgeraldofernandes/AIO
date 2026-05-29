@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -30,11 +31,16 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -48,10 +54,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import br.com.dmakerlabs.aioplot.R
 import br.com.dmakerlabs.aioplot.PlotUiState
 import br.com.dmakerlabs.aioplot.PlotViewModel
 import org.json.JSONArray
@@ -67,77 +77,286 @@ fun PlotApp(
 ) {
     val state by viewModel.uiState.collectAsState()
     var isChartFullscreen by rememberSaveable { mutableStateOf(false) }
+    val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
 
     BackHandler(enabled = isChartFullscreen) {
         isChartFullscreen = false
     }
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            if (!isChartFullscreen) {
-                PlotHeader(
-                    state = state,
-                    onToggleTheme = viewModel::toggleTheme,
-                    onShare = onShare,
-                )
-            }
-        },
-        bottomBar = {
-            if (!isChartFullscreen) {
-                PlotCommandBar(
-                    state = state,
-                    onStart = viewModel::start,
-                    onStop = viewModel::stop,
-                    onClear = viewModel::clear,
-                )
-            }
-        },
-    ) { padding ->
-        if (isChartFullscreen) {
-            FullscreenChart(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding),
-                state = state,
-                onExitFullscreen = { isChartFullscreen = false },
+    ModalNavigationDrawer(
+        drawerState = drawerState,
+        drawerContent = {
+            AppInfoDrawer(
+                appName = "AIO Plot",
+                appSubtitle = "Plot em Tempo Real",
+                appDescription = "Visualização local de amostras AIO em gráfico ao vivo, com estatísticas e janela de tempo configurável.",
+                highlights = listOf(
+                    "Recebe amostras locais publicadas pelo AIO Analog.",
+                    "Mostra valor atual, mínimo, máximo e média.",
+                    "Suporta ADC, tensão, percentual, 4-20 mA e engenharia.",
+                    "Modo de tela cheia por toque longo no gráfico.",
+                ),
+                privacyNote = "Funciona sem conta, sem anúncios e sem envio de leituras para servidores do desenvolvedor.",
             )
-        } else {
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-                    .padding(horizontal = 16.dp, vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                item {
-                    PlotConfiguration(
+        },
+        gesturesEnabled = true,
+    ) {
+        Scaffold(
+            containerColor = MaterialTheme.colorScheme.background,
+            topBar = {
+                if (!isChartFullscreen) {
+                    PlotHeader(
                         state = state,
-                        onDeviceSelected = viewModel::setDeviceId,
-                        onSignalSelected = viewModel::setSignalType,
-                        onWindowSelected = viewModel::setWindow,
+                        onToggleTheme = viewModel::toggleTheme,
+                        onShare = onShare,
                     )
                 }
-
-                item {
-                    CurrentValueDisplay(state)
-                }
-
-                item {
-                    StatsSection(state)
-                }
-
-                item {
-                    ChartCard(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(380.dp),
+            },
+            bottomBar = {
+                if (!isChartFullscreen) {
+                    PlotCommandBar(
                         state = state,
-                        isFullscreen = false,
-                        onToggleFullscreen = { isChartFullscreen = true },
+                        onStart = viewModel::start,
+                        onStop = viewModel::stop,
+                        onClear = viewModel::clear,
+                    )
+                }
+            },
+        ) { padding ->
+            if (isChartFullscreen) {
+                FullscreenChart(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(padding),
+                    state = state,
+                    onExitFullscreen = { isChartFullscreen = false },
+                )
+            } else {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(padding)
+                        .padding(horizontal = 16.dp, vertical = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    item {
+                        PlotConfiguration(
+                            state = state,
+                            onDeviceSelected = viewModel::setDeviceId,
+                            onSignalSelected = viewModel::setSignalType,
+                            onWindowSelected = viewModel::setWindow,
+                        )
+                    }
+
+                    item {
+                        CurrentValueDisplay(state)
+                    }
+
+                    item {
+                        StatsSection(state)
+                    }
+
+                    item {
+                        ChartCard(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(380.dp),
+                            state = state,
+                            isFullscreen = false,
+                            onToggleFullscreen = { isChartFullscreen = true },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AppInfoDrawer(
+    appName: String,
+    appSubtitle: String,
+    appDescription: String,
+    highlights: List<String>,
+    privacyNote: String,
+) {
+    val uriHandler = LocalUriHandler.current
+    val openUri: (String) -> Unit = { uri -> runCatching { uriHandler.openUri(uri) } }
+
+    ModalDrawerSheet(
+        drawerContainerColor = MaterialTheme.colorScheme.surface,
+        drawerContentColor = MaterialTheme.colorScheme.onSurface,
+    ) {
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 18.dp, vertical = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Box(
+                        modifier = Modifier
+                            .size(112.dp)
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.2f), RoundedCornerShape(12.dp))
+                            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.55f), RoundedCornerShape(12.dp))
+                            .padding(10.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Image(
+                            painter = painterResource(id = R.drawable.company_logo),
+                            contentDescription = "Logo DMakerLabs",
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Fit,
+                        )
+                    }
+
+                    Text(
+                        text = appName,
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        text = appSubtitle,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.tertiary,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        text = "Versão 1.1.1",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontWeight = FontWeight.Bold,
                     )
                 }
             }
+
+            item { HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)) }
+
+            item {
+                DrawerInfoBlock(
+                    title = "Sobre o app",
+                    body = appDescription,
+                )
+            }
+
+            item {
+                DrawerBulletBlock(
+                    title = "Recursos",
+                    items = highlights,
+                )
+            }
+
+            item {
+                DrawerInfoBlock(
+                    title = "Privacidade",
+                    body = privacyNote,
+                )
+            }
+
+            item {
+                DrawerActionCard(
+                    title = "Contato do desenvolvedor",
+                    value = "contato@geraldofernandes.pro.br",
+                    onClick = { openUri("mailto:contato@geraldofernandes.pro.br") },
+                )
+            }
+
+            item {
+                DrawerActionCard(
+                    title = "Site oficial",
+                    value = "geraldofernandes.pro.br",
+                    onClick = { openUri("https://geraldofernandes.pro.br/") },
+                )
+            }
+
+            item {
+                DrawerActionCard(
+                    title = "Política de privacidade",
+                    value = "geraldofernandes.pro.br/politica-de-privacidade",
+                    onClick = { openUri("https://geraldofernandes.pro.br/politica-de-privacidade") },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DrawerInfoBlock(
+    title: String,
+    body: String,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.tertiary,
+            fontWeight = FontWeight.Bold,
+        )
+        Text(
+            text = body,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            fontWeight = FontWeight.Normal,
+        )
+    }
+}
+
+@Composable
+private fun DrawerBulletBlock(
+    title: String,
+    items: List<String>,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.tertiary,
+            fontWeight = FontWeight.Bold,
+        )
+        items.forEach { item ->
+            Text(
+                text = "- $item",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                fontWeight = FontWeight.Normal,
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DrawerActionCard(
+    title: String,
+    value: String,
+    onClick: () -> Unit,
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(8.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)),
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)),
+        onClick = onClick,
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontWeight = FontWeight.Bold,
+            )
+            Text(
+                text = value,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                fontWeight = FontWeight.Normal,
+            )
         }
     }
 }

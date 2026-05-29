@@ -264,7 +264,11 @@
   function normalizeDesktopError(error, fallbackMessage) {
     const rawMessage = String(error?.message || error || "").trim();
     if (!rawMessage) return fallbackMessage;
-    return rawMessage.replace(/^Error invoking remote method '[^']+':\s*/i, "");
+    const normalized = rawMessage.replace(/^Error invoking remote method '[^']+':\s*/i, "");
+    if (/access denied|permission denied|resource busy|busy/i.test(normalized)) {
+      return "A porta COM esta em uso por outro programa. Feche o Monitor Serial, Arduino IDE, PlatformIO ou outro terminal e tente novamente.";
+    }
+    return normalized;
   }
 
   function serialSectionVisible() {

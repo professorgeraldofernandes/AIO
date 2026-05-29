@@ -2,6 +2,7 @@
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,13 +32,18 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -48,6 +54,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontFamily
@@ -63,6 +72,7 @@ import br.com.dmakerlabs.aio.protocol.adcRangeLabel
 import br.com.dmakerlabs.aio.protocol.adcTechnicalNote
 import br.com.dmakerlabs.aio.analog.AnalogViewModel
 import br.com.dmakerlabs.aio.analog.ConnectionState
+import br.com.dmakerlabs.aio.analog.R
 import br.com.dmakerlabs.aio.protocol.CommunicationMode
 import br.com.dmakerlabs.aio.protocol.HardwareProfile
 import java.text.DecimalFormat
@@ -79,84 +89,293 @@ fun AnalogApp(
     onRefreshRequested: () -> Unit,
 ) {
     val state by viewModel.uiState.collectAsState()
+    val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
 
     AioAnalogTheme(darkTheme = state.isDarkTheme) {
-        Scaffold(
-            containerColor = MaterialTheme.colorScheme.background,
-            topBar = {
-                HeaderPanel(
-                    state = state,
-                    onToggleTheme = viewModel::toggleTheme,
-                    onShare = onShare,
+        ModalNavigationDrawer(
+            drawerState = drawerState,
+            drawerContent = {
+                AppInfoDrawer(
+                    appName = "AIO Analog",
+                    appSubtitle = "Entrada/Saída Analógica",
+                    appDescription = "Aquisição local de sinais analógicos por Wi-Fi HTTP, USB Serial OTG e Bluetooth Classic SPP.",
+                    highlights = listOf(
+                        "Leitura de ADC, tensão, percentual, 4-20 mA e unidade de engenharia.",
+                        "Perfis para Arduino, ESP32 e ESP8266.",
+                        "Calibração por 2 pontos ou regressão linear.",
+                        "Bluetooth usado apenas para dispositivos já pareados.",
+                    ),
+                    privacyNote = "Sem conta, sem anúncios e sem envio de leituras para servidores do desenvolvedor.",
                 )
             },
-            bottomBar = {
-                ConnectionCommandBar(
-                    state = state,
-                    onConnect = onConnectRequested,
-                    onDisconnect = viewModel::disconnect,
-                    onRefresh = onRefreshRequested,
-                )
-            },
-        ) { padding ->
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-                    .padding(horizontal = 16.dp, vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                item {
-                    DropdownSelector(
-                        label = "Página",
-                        value = state.selectedTab.title,
-                        options = AnalogTab.entries,
-                        optionLabel = { it.title },
-                        onSelected = viewModel::selectTab,
+            gesturesEnabled = true,
+        ) {
+            Scaffold(
+                containerColor = MaterialTheme.colorScheme.background,
+                topBar = {
+                    HeaderPanel(
+                        state = state,
+                        onToggleTheme = viewModel::toggleTheme,
+                        onShare = onShare,
                     )
-                }
+                },
+                bottomBar = {
+                    ConnectionCommandBar(
+                        state = state,
+                        onConnect = onConnectRequested,
+                        onDisconnect = viewModel::disconnect,
+                        onRefresh = onRefreshRequested,
+                    )
+                },
+            ) { padding ->
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(padding)
+                        .padding(horizontal = 16.dp, vertical = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    item {
+                        DropdownSelector(
+                            label = "Página",
+                            value = state.selectedTab.title,
+                            options = AnalogTab.entries,
+                            optionLabel = { it.title },
+                            onSelected = viewModel::selectTab,
+                        )
+                    }
 
-                item {
-                    when (state.selectedTab) {
-                        AnalogTab.CONNECTION -> ConnectionTab(state = state, viewModel = viewModel)
-                        AnalogTab.ADC -> MetricTab(
-                            title = "Leitura",
-                            displayValue = formatDisplayValue(state.sample.adc.toDouble()),
-                            rawValue = formatDisplayValue(state.sample.adc.toDouble()),
-                            unit = "ADC",
-                            detailLine = "Faixa de leitura: 0 a ${state.sample.adcMax}",
-                            state = state,
-                        )
-                        AnalogTab.VOLTAGE -> MetricTab(
-                            title = "Tensão",
-                            displayValue = formatDisplayValue(state.sample.voltage),
-                            rawValue = formatDisplayValue(state.sample.rawVoltage ?: state.sample.voltage),
-                            unit = "V",
-                            detailLine = "Referência: ${formatDisplayValue(state.sample.vref)} V",
-                            state = state,
-                        )
-                        AnalogTab.CURRENT -> MetricTab(
-                            title = "4-20 mA",
-                            displayValue = formatDisplayValue(state.sample.currentMa),
-                            rawValue = formatDisplayValue(state.sample.rawCurrentMa ?: state.sample.currentMa),
-                            unit = "mA",
-                            detailLine = "Sinal equivalente: ${formatDisplayValue(state.sample.percent)} %",
-                            state = state,
-                        )
-                        AnalogTab.LEVEL -> MetricTab(
-                            title = "Nível",
-                            displayValue = formatDisplayValue(state.sample.engValue),
-                            rawValue = formatDisplayValue(state.sample.rawEngValue ?: state.sample.engValue),
-                            unit = state.sample.engUnit.ifBlank { "EU" },
-                            detailLine = "Escala de engenharia: ${formatDisplayValue(state.engMin)} a ${formatDisplayValue(state.engMax)} ${state.sample.engUnit}",
-                            state = state,
-                        )
-                        AnalogTab.CALIBRATION -> CalibrationTabPanel(state = state, viewModel = viewModel)
-                        AnalogTab.STATUS -> StatusTab(state)
-                        AnalogTab.INTEGRATION -> IntegrationTab(state)
+                    item {
+                        when (state.selectedTab) {
+                            AnalogTab.CONNECTION -> ConnectionTab(state = state, viewModel = viewModel)
+                            AnalogTab.ADC -> MetricTab(
+                                title = "Leitura",
+                                displayValue = formatDisplayValue(state.sample.adc.toDouble()),
+                                rawValue = formatDisplayValue(state.sample.adc.toDouble()),
+                                unit = "ADC",
+                                detailLine = "Faixa de leitura: 0 a ${state.sample.adcMax}",
+                                state = state,
+                            )
+                            AnalogTab.VOLTAGE -> MetricTab(
+                                title = "Tensão",
+                                displayValue = formatDisplayValue(state.sample.voltage),
+                                rawValue = formatDisplayValue(state.sample.rawVoltage ?: state.sample.voltage),
+                                unit = "V",
+                                detailLine = "Referência: ${formatDisplayValue(state.sample.vref)} V",
+                                state = state,
+                            )
+                            AnalogTab.CURRENT -> MetricTab(
+                                title = "4-20 mA",
+                                displayValue = formatDisplayValue(state.sample.currentMa),
+                                rawValue = formatDisplayValue(state.sample.rawCurrentMa ?: state.sample.currentMa),
+                                unit = "mA",
+                                detailLine = "Sinal equivalente: ${formatDisplayValue(state.sample.percent)} %",
+                                state = state,
+                            )
+                            AnalogTab.LEVEL -> MetricTab(
+                                title = "Nível",
+                                displayValue = formatDisplayValue(state.sample.engValue),
+                                rawValue = formatDisplayValue(state.sample.rawEngValue ?: state.sample.engValue),
+                                unit = state.sample.engUnit.ifBlank { "EU" },
+                                detailLine = "Escala de engenharia: ${formatDisplayValue(state.engMin)} a ${formatDisplayValue(state.engMax)} ${state.sample.engUnit}",
+                                state = state,
+                            )
+                            AnalogTab.CALIBRATION -> CalibrationTabPanel(state = state, viewModel = viewModel)
+                            AnalogTab.STATUS -> StatusTab(state)
+                            AnalogTab.INTEGRATION -> IntegrationTab(state)
+                        }
                     }
                 }
             }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AppInfoDrawer(
+    appName: String,
+    appSubtitle: String,
+    appDescription: String,
+    highlights: List<String>,
+    privacyNote: String,
+) {
+    val uriHandler = LocalUriHandler.current
+    val openUri: (String) -> Unit = { uri -> runCatching { uriHandler.openUri(uri) } }
+
+    ModalDrawerSheet(
+        drawerContainerColor = MaterialTheme.colorScheme.surface,
+        drawerContentColor = MaterialTheme.colorScheme.onSurface,
+    ) {
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 18.dp, vertical = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Box(
+                        modifier = Modifier
+                            .size(112.dp)
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.2f), RoundedCornerShape(12.dp))
+                            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.55f), RoundedCornerShape(12.dp))
+                            .padding(10.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Image(
+                            painter = painterResource(id = R.drawable.company_logo),
+                            contentDescription = "Logo DMakerLabs",
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Fit,
+                        )
+                    }
+
+                    Text(
+                        text = appName,
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        text = appSubtitle,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.tertiary,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        text = "Versão 1.1.1",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+            }
+
+            item { HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)) }
+
+            item {
+                DrawerInfoBlock(
+                    title = "Sobre o app",
+                    body = appDescription,
+                )
+            }
+
+            item {
+                DrawerBulletBlock(
+                    title = "Recursos",
+                    items = highlights,
+                )
+            }
+
+            item {
+                DrawerInfoBlock(
+                    title = "Privacidade",
+                    body = privacyNote,
+                )
+            }
+
+            item {
+                DrawerActionCard(
+                    title = "Contato do desenvolvedor",
+                    value = "contato@geraldofernandes.pro.br",
+                    onClick = { openUri("mailto:contato@geraldofernandes.pro.br") },
+                )
+            }
+
+            item {
+                DrawerActionCard(
+                    title = "Site oficial",
+                    value = "geraldofernandes.pro.br",
+                    onClick = { openUri("https://geraldofernandes.pro.br/") },
+                )
+            }
+
+            item {
+                DrawerActionCard(
+                    title = "Política de privacidade",
+                    value = "geraldofernandes.pro.br/politica-de-privacidade",
+                    onClick = { openUri("https://geraldofernandes.pro.br/politica-de-privacidade") },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DrawerInfoBlock(
+    title: String,
+    body: String,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.tertiary,
+            fontWeight = FontWeight.Bold,
+        )
+        Text(
+            text = body,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            fontWeight = FontWeight.Normal,
+        )
+    }
+}
+
+@Composable
+private fun DrawerBulletBlock(
+    title: String,
+    items: List<String>,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.tertiary,
+            fontWeight = FontWeight.Bold,
+        )
+        items.forEach { item ->
+            Text(
+                text = "- $item",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                fontWeight = FontWeight.Normal,
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DrawerActionCard(
+    title: String,
+    value: String,
+    onClick: () -> Unit,
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(8.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)),
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)),
+        onClick = onClick,
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontWeight = FontWeight.Bold,
+            )
+            Text(
+                text = value,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                fontWeight = FontWeight.Normal,
+            )
         }
     }
 }

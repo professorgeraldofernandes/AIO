@@ -370,7 +370,18 @@ class DesktopAnalogService extends EventEmitter {
 
     await this.closeSerialPort();
     this.activePort = new SerialPort({ path: safePortPath, baudRate, autoOpen: false });
-    await new Promise((resolve, reject) => this.activePort.open((error) => error ? reject(error) : resolve()));
+    try {
+      await new Promise((resolve, reject) => this.activePort.open((error) => error ? reject(error) : resolve()));
+    } catch (error) {
+      this.activePort = null;
+      this.activePortPath = "";
+      this.activeBaudRate = 0;
+      const rawMessage = String(error?.message || error || "").trim();
+      if (/access denied|permission denied|resource busy|busy/i.test(rawMessage)) {
+        throw new Error(`A porta ${safePortPath} esta em uso por outro programa. Feche o Monitor Serial, Arduino IDE, PlatformIO ou outro terminal e tente novamente.`);
+      }
+      throw new Error(`Falha ao abrir ${safePortPath}: ${rawMessage || 'erro serial desconhecido'}`);
+    }
     this.activePortPath = safePortPath;
     this.activeBaudRate = baudRate;
 

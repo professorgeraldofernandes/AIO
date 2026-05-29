@@ -1,0 +1,7 @@
+AIO Android 1.1.1
+
+- Build preparada para envio ao Google Play com target SDK 35.
+- Permissoes Bluetooth ajustadas para Android 12+: sem permissao de varredura BLE e sem permissao de localizacao.
+- AIO Analog mantem Bluetooth Classic SPP apenas para dispositivos ja pareados.
+- AIO Plot foi reduzido para uso local, sem permissao de Internet declarada.
+- Kit de ficha da Play Store incluido com textos, checklist e assets.
